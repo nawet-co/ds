@@ -16,7 +16,7 @@ const commonCssEntries = [
   "src/app/globals.css",
 ];
 
-const TAILWIND_IMPORT = /@import\s+["']tailwindcss["'];?/u;
+const TAILWIND_IMPORT = /@import\s+["']tailwindcss["'][^;\n]*;?/u;
 const UI_SDK_LAYER = /@layer\s+ui-sdk\s*;/u;
 
 const exists = async (file: string): Promise<boolean> => {
@@ -46,7 +46,7 @@ export const findCssEntry = async (
   const cssFiles = await glob("**/*.css", {
     absolute: true,
     cwd: targetDir,
-    ignore: ["**/node_modules/**", "**/dist/**", "**/build/**"],
+    ignore: ["**/node_modules/**", "**/dist/**", "**/build/**", "src/nawet/**"],
     onlyFiles: true,
   });
   const contents = await Promise.all(

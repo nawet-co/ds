@@ -14,24 +14,24 @@ const packageJson = JSON.parse(
 
 const program = new Command()
   .name("nawet-ds")
-  .description("Install and verify Nawet Design System packages.")
+  .description("Copy and verify Nawet Design System source.")
   .version(packageJson.version)
   .showHelpAfterError();
 
 program
   .command("init")
-  .description("Install Nawet DS in a React or Solid workspace")
+  .description("Install Nawet DS in a React, Solid, or Effect UI workspace")
   .argument("[directory]", "workspace directory (defaults to cwd)")
   .option("-c, --cwd <path>", "directory to scan", process.cwd())
-  .option("-f, --framework <framework>", "react or solid")
+  .option("-f, --framework <framework>", "react, solid, or effect-ui")
   .option(
     "-i, --implementation <implementation>",
-    "base-ui (React) or ui-sdk (React and Solid)"
+    "base-ui (React), ui-sdk (React and Solid), or effect-ui-kit (Effect UI)"
   )
   .option("-p, --package-manager <manager>", "pnpm, npm, yarn, or bun")
   .option("-y, --yes", "skip confirmation prompts")
   .option("--dry-run", "print the plan without writing or installing")
-  .option("--no-install", "skip package installation")
+  .option("--no-install", "skip dependency installation")
   .option("--no-css", "skip CSS entrypoint changes")
   .action(
     async (
@@ -66,10 +66,10 @@ program
   .description("Check a Nawet DS installation")
   .argument("[directory]", "workspace directory (defaults to cwd)")
   .option("-c, --cwd <path>", "directory to scan", process.cwd())
-  .option("-f, --framework <framework>", "react or solid")
+  .option("-f, --framework <framework>", "react, solid, or effect-ui")
   .option(
     "-i, --implementation <implementation>",
-    "base-ui (React) or ui-sdk (React and Solid)"
+    "base-ui (React), ui-sdk (React and Solid), or effect-ui-kit (Effect UI)"
   )
   .option("-y, --yes", "skip confirmation prompts")
   .action(

@@ -25,7 +25,24 @@ const SOLID_IMPLEMENTATIONS: ImplementationOption[] = [
   },
 ];
 
+const EFFECT_UI_IMPLEMENTATIONS: ImplementationOption[] = [
+  {
+    hint: "@nawet/ds-effect-ui",
+    implementation: "effect-ui-kit",
+    label: "Effect UI Kit",
+  },
+];
+
+const IMPLEMENTATIONS: Record<Framework, ImplementationOption[]> = {
+  "effect-ui": EFFECT_UI_IMPLEMENTATIONS,
+  react: REACT_IMPLEMENTATIONS,
+  solid: SOLID_IMPLEMENTATIONS,
+};
+
 const PACKAGES: Record<Framework, Partial<Record<Implementation, string>>> = {
+  "effect-ui": {
+    "effect-ui-kit": "@nawet/ds-effect-ui",
+  },
   react: {
     "base-ui": "@nawet/ds-react",
     "ui-sdk": "@nawet/ds-react-ui-sdk",
@@ -35,25 +52,25 @@ const PACKAGES: Record<Framework, Partial<Record<Implementation, string>>> = {
   },
 };
 
-// Solid ships UI SDK and nothing else; React defaults to its existing Base UI
-// implementation when prompts are skipped with --yes.
+// React defaults to Base UI when prompts are skipped with --yes.
 const DEFAULT_IMPLEMENTATIONS: Record<Framework, Implementation> = {
+  "effect-ui": "effect-ui-kit",
   react: "base-ui",
   solid: "ui-sdk",
 };
 
 const IMPLEMENTATION_LABELS: Record<Implementation, string> = {
   "base-ui": "shadcn + Base UI",
+  "effect-ui-kit": "Effect UI Kit",
   "ui-sdk": "UI SDK",
 };
 
 export const implementationsFor = (
   framework: Framework
-): ImplementationOption[] =>
-  framework === "react" ? REACT_IMPLEMENTATIONS : SOLID_IMPLEMENTATIONS;
+): ImplementationOption[] => IMPLEMENTATIONS[framework];
 
 export const isImplementation = (value: string): value is Implementation =>
-  value === "base-ui" || value === "ui-sdk";
+  value === "base-ui" || value === "ui-sdk" || value === "effect-ui-kit";
 
 export const supportsImplementation = (
   framework: Framework,

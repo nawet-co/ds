@@ -1,11 +1,8 @@
-export type Framework = "react" | "solid";
+export const frameworks = ["react", "solid", "effect-ui"] as const;
 
-/**
- * The behavior layer a framework implementation is built on.
- *
- * Solid only ships one: `ui-sdk`.
- */
-export type Implementation = "base-ui" | "ui-sdk";
+export type Framework = (typeof frameworks)[number];
+
+export type Implementation = "base-ui" | "ui-sdk" | "effect-ui-kit";
 
 export interface ImplementationOption {
   hint: string;

@@ -26,6 +26,18 @@ test("Solid only offers UI SDK", () => {
   assert.equal(supportsImplementation("solid", "ui-sdk"), true);
 });
 
+test("Effect UI selects its kit and uses the shared stylesheet without a UI SDK layer", () => {
+  assert.deepEqual(
+    implementationsFor("effect-ui").map((option) => option.implementation),
+    ["effect-ui-kit"]
+  );
+  assert.equal(defaultImplementation("effect-ui"), "effect-ui-kit");
+  assert.equal(packageFor("effect-ui", "effect-ui-kit"), "@nawet/ds-effect-ui");
+  assert.equal(supportsImplementation("effect-ui", "ui-sdk"), false);
+  assert.equal(isImplementation("effect-ui-kit"), true);
+  assert.equal(requiresUiSdkLayer("effect-ui-kit"), false);
+});
+
 test("defaults follow the plan", () => {
   assert.equal(defaultImplementation("react"), "base-ui");
   assert.equal(defaultImplementation("solid"), "ui-sdk");

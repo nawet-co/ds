@@ -409,6 +409,31 @@ importers:
         specifier: ~6.0.2
         version: 6.0.3
 
+  packages/effect-ui:
+    dependencies:
+      '@effect/ui-kit':
+        specifier: https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@b54eb81e7
+        version: https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@b54eb81e7(@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@b54eb81e7(effect@4.1.7))(effect@4.1.7)
+      '@nawet/ds-core':
+        specifier: workspace:*
+        version: link:../core
+      tailwindcss:
+        specifier: ^4.0.0
+        version: 4.3.5
+    devDependencies:
+      '@effect/ui':
+        specifier: https://pkg.pr.new/Effect-TS/ui/@effect/ui@b54eb81e7
+        version: https://pkg.pr.new/Effect-TS/ui/@effect/ui@b54eb81e7(effect@4.1.7)
+      '@types/node':
+        specifier: ^24
+        version: 24.19.2
+      effect:
+        specifier: 4.1.7
+        version: 4.1.7
+      typescript:
+        specifier: ~6.0.2
+        version: 6.0.3
+
   packages/react:
     dependencies:
       '@base-ui/react':
@@ -1099,6 +1124,19 @@ packages:
 
   '@effect/sql-d1@4.1.4':
     resolution: {integrity: sha512-x7UtDPNCgcAz6lvGbrf0INHxztV0qV8i4qleqPb31ADeilz7MnGYJ5Qhprqod+ySBUNPdsvXNRE9vm36TznIdg==}
+    peerDependencies:
+      effect: ^4.1.4
+
+  '@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@b54eb81e7':
+    resolution: {integrity: sha512-kS3cYh2UTECB2YFKUkiET6Jd0xPLKzvzc4LZGIf/D75b62zKTzAUJZmJXVtXm+mFBnGJ9ZSVzeGqVq4pP0JCNg==, tarball: https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@b54eb81e7}
+    version: 0.0.0
+    peerDependencies:
+      '@effect/ui': ^0.0.0
+      effect: ^4.1.6
+
+  '@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@b54eb81e7':
+    resolution: {integrity: sha512-b0RsW02XDOdvCfglyl3oGB1wfFpiLc/ANQa+zmKe8qS0z7Z1rTdxsa3fVZfTAlgkdxsyc0jtijYOHC1Mgh5JFQ==, tarball: https://pkg.pr.new/Effect-TS/ui/@effect/ui@b54eb81e7}
+    version: 0.0.0
     peerDependencies:
       effect: ^4.1.4
 
@@ -4147,6 +4185,9 @@ packages:
   effect@4.1.4:
     resolution: {integrity: sha512-Tgrv/9FN+TZYyOn8XSli+fVqAfwDrDAkiX5Uu9vztINb675VTQdhD0gWI5Kzvhlh9QqzjZvw72iugqw5pwoghQ==}
 
+  effect@4.1.7:
+    resolution: {integrity: sha512-8QUe2XO3auHF5r7+bfIDWxyXlLA0sso4Sia1QYP+vrYA7qb3sq1u2eJmhyXGmKc8yZ+TY2SNxPozeMdyKmWing==}
+
   embla-carousel-react@8.6.0:
     resolution: {integrity: sha512-0/PjqU7geVmo6F734pmPqpyHqiM99olvyecY7zdweCw+6tKEXnrE90pBiBbMMU8s5tICemzpQ3hi5EpxzGW+JA==}
     peerDependencies:
@@ -6403,6 +6444,15 @@ snapshots:
       '@cloudflare/workers-types': 5.20261113.1
       effect: 4.0.6
 
+  '@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@b54eb81e7(@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@b54eb81e7(effect@4.1.7))(effect@4.1.7)':
+    dependencies:
+      '@effect/ui': https://pkg.pr.new/Effect-TS/ui/@effect/ui@b54eb81e7(effect@4.1.7)
+      effect: 4.1.7
+
+  '@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@b54eb81e7(effect@4.1.7)':
+    dependencies:
+      effect: 4.1.7
+
   '@emmetio/abbreviation@2.3.3':
     dependencies:
       '@emmetio/scanner': 1.0.4
@@ -8569,6 +8619,8 @@ snapshots:
   effect@4.0.6: {}
 
   effect@4.1.4: {}
+
+  effect@4.1.7: {}
 
   embla-carousel-react@8.6.0(react@19.3.1):
     dependencies:

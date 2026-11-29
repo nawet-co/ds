@@ -1,7 +1,8 @@
-import { coerce, gte, minVersion } from "semver";
+import { coerce, gte, minVersion, satisfies } from "semver";
 
 import { allDependencies } from "./package-json.ts";
 import type { Framework, FrameworkDetection, PackageJson } from "./types.ts";
+import { frameworks } from "./types.ts";
 
 const REACT_DEPENDENCIES = [
   "react",
@@ -34,9 +35,16 @@ const META_FRAMEWORKS: { dependency: string; name: string }[] = [
 ];
 
 const frameworkDependencies: Record<Framework, readonly string[]> = {
+  "effect-ui": ["@effect/ui"],
   react: REACT_DEPENDENCIES,
   solid: SOLID_DEPENDENCIES,
 };
+
+export const frameworkRuntimes = {
+  "effect-ui": { label: "Effect UI", minimum: "4.1.6", name: "effect" },
+  react: { label: "React", minimum: "19.0.0", name: "react" },
+  solid: { label: "Solid", minimum: "2.0.0", name: "solid-js" },
+} as const;
 
 export const normalizeVersion = (range?: string): string | undefined => {
   if (!range) {
@@ -61,7 +69,7 @@ export const detectFrameworks = (
   const dependencies = allDependencies(packageJson);
   const detections: FrameworkDetection[] = [];
 
-  for (const framework of ["react", "solid"] as const) {
+  for (const framework of frameworks) {
     const evidence = frameworkDependencies[framework].filter(
       (name) => dependencies[name] !== undefined
     );
@@ -70,8 +78,7 @@ export const detectFrameworks = (
       continue;
     }
 
-    const versionSource =
-      framework === "react" ? dependencies.react : dependencies["solid-js"];
+    const versionSource = dependencies[frameworkRuntimes[framework].name];
     const metaFramework = META_FRAMEWORKS.find(
       ({ dependency }) => dependencies[dependency] !== undefined
     )?.name;
@@ -95,14 +102,22 @@ export const isFrameworkSupported = (
     return true;
   }
 
-  return gte(version, framework === "react" ? "19.0.0" : "2.0.0");
+  const { minimum } = frameworkRuntimes[framework];
+
+  return framework === "effect-ui"
+    ? satisfies(version, `^${minimum}`)
+    : gte(version, minimum);
 };
 
 export const frameworkLabel = (framework: Framework): string =>
-  framework === "react" ? "React" : "Solid";
+  frameworkRuntimes[framework].label;
 
 export const describeDetection = (detection: FrameworkDetection): string => {
   const version = detection.version ? ` ${detection.version}` : "";
+  const runtime =
+    detection.framework === "effect-ui" && version
+      ? ` · Effect${version}`
+      : version;
   const meta = detection.metaFramework ? ` · ${detection.metaFramework}` : "";
-  return `${frameworkLabel(detection.framework)}${version}${meta}`;
+  return `${frameworkLabel(detection.framework)}${runtime}${meta}`;
 };

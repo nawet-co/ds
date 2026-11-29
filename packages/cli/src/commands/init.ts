@@ -4,7 +4,7 @@ import path from "node:path";
 import { confirm, intro, log, note, outro, spinner } from "@clack/prompts";
 import pc from "picocolors";
 
-import { addStylesImport, findCssEntry, hasStylesImport } from "../core/css.ts";
+import { addStylesImport, findCssEntry } from "../core/css.ts";
 import { frameworkLabel, isFrameworkSupported } from "../core/detect.ts";
 import {
   implementationLabel,
@@ -12,7 +12,8 @@ import {
   requiresUiSdkLayer,
 } from "../core/implementations.ts";
 import { installPackages } from "../core/install.ts";
-import { packageManagerLabel } from "../core/package-manager.ts";
+import { allDependencies } from "../core/package-json.ts";
+import { addCommand, packageManagerLabel } from "../core/package-manager.ts";
 import {
   chooseFramework,
   chooseImplementation,
@@ -20,7 +21,19 @@ import {
   chooseTarget,
   ensure,
 } from "../core/prompts.ts";
-import type { Framework, WorkspaceTarget } from "../core/types.ts";
+import {
+  loadRegistry,
+  readRegistryManifest,
+  relativeImport,
+  sourceDirectory,
+  validateRegistryFiles,
+  writeRegistry,
+} from "../core/registry.ts";
+import type {
+  Framework,
+  FrameworkSelection,
+  WorkspaceTarget,
+} from "../core/types.ts";
 import { resolveTarget } from "../core/workspaces.ts";
 
 export interface InitCommandOptions {
@@ -36,6 +49,7 @@ export interface InitCommandOptions {
 }
 
 const minimumRuntime: Record<Framework, string> = {
+  "effect-ui": "Effect ^4.1.6",
   react: "React 19+",
   solid: "Solid 2.0+",
 };
@@ -55,8 +69,62 @@ const validateTarget = (
   }
 
   if (detection && !isFrameworkSupported(framework, detection.version)) {
+    const runtime =
+      framework === "effect-ui" ? "Effect" : frameworkLabel(framework);
     throw new Error(
-      `${frameworkLabel(framework)} ${detection.version} is too old. Nawet DS requires ${minimumRuntime[framework]}.`
+      `${runtime} ${detection.version} is unsupported. Nawet DS requires ${minimumRuntime[framework]}.`
+    );
+  }
+};
+
+const missingDependencies = (
+  dependencies: Record<string, string | undefined>,
+  installed: Record<string, string>
+): string[] =>
+  Object.entries(dependencies)
+    .filter(
+      ([name, range]) =>
+        range &&
+        !name.startsWith("@nawet/") &&
+        (!installed[name] ||
+          (range.startsWith("https://pkg.pr.new/") &&
+            installed[name] !== range))
+    )
+    .map(([name, range]) => `${name}@${range}`);
+
+const connectStyles = async (
+  targetDir: string,
+  packageName: string,
+  selection: FrameworkSelection,
+  cssEntry?: string
+): Promise<void> => {
+  if (cssEntry) {
+    const styleDirectory = relativeImport(
+      path.dirname(cssEntry),
+      path.join(targetDir, sourceDirectory)
+    );
+    const content = await readFile(cssEntry, "utf-8");
+    const withoutLegacy = content
+      .replace(`@import "${packageName}/styles.css";`, "")
+      .replace(`@import '${packageName}/styles.css';`, "");
+    const next = addStylesImport(withoutLegacy, {
+      packageName: styleDirectory,
+      selection,
+    });
+    if (next !== content) {
+      await writeFile(cssEntry, next, "utf-8");
+    }
+    log.success(`Styles imported in ${cssEntry}.`);
+  } else {
+    log.warn("Could not find a Tailwind CSS entrypoint.");
+    note(
+      [
+        ...(requiresUiSdkLayer(selection.implementation)
+          ? ["@layer ui-sdk;", ""]
+          : []),
+        "Follow your app’s stylesheet setup and import src/nawet/styles.css.",
+      ].join("\n"),
+      "Connect the copied stylesheet"
     );
   }
 };
@@ -85,11 +153,22 @@ export const runInit = async (options: InitCommandOptions): Promise<number> => {
 
   validateTarget(target, framework);
 
+  const previous = await readRegistryManifest(target.dir);
   const implementation = await chooseImplementation(
     framework,
-    options.implementation,
+    options.implementation ?? previous?.implementation,
     Boolean(options.yes)
   );
+  if (
+    previous &&
+    (previous.framework !== framework ||
+      previous.implementation !== implementation)
+  ) {
+    throw new Error(
+      "This workspace already has a different Nawet DS implementation in src/nawet."
+    );
+  }
+  const selection = { framework, implementation };
   const packageName = packageFor(framework, implementation);
 
   const manager = await choosePackageManager(
@@ -97,14 +176,17 @@ export const runInit = async (options: InitCommandOptions): Promise<number> => {
     options.packageManager,
     Boolean(options.yes)
   );
-  const packages = ["@nawet/ds-core", packageName];
+  const source = await loadRegistry(packageName, selection);
+  await validateRegistryFiles(target.dir, source.files, previous);
+  const installed = allDependencies(target.packageJson);
+  const packages = missingDependencies(source.dependencies, installed);
   const cssEntry = await findCssEntry(target.dir);
 
   if (!options.yes) {
     const proceed = ensure(
       await confirm({
         initialValue: true,
-        message: `Install ${packages.join(" and ")} in ${target.name}?`,
+        message: `Copy Nawet DS from ${source.manifest.commit.slice(0, 12)} into ${target.name}?`,
       })
     );
 
@@ -120,7 +202,9 @@ export const runInit = async (options: InitCommandOptions): Promise<number> => {
       `Framework    ${frameworkLabel(framework)}`,
       `Behavior     ${implementationLabel(implementation)}`,
       `Manager      ${packageManagerLabel(manager)}`,
-      `Packages     ${packages.join(", ")}`,
+      `Source       ${source.manifest.repository} @ ${source.manifest.commit}`,
+      `Destination  ${sourceDirectory}`,
+      `Dependencies ${packages.join(", ") || "already declared"}`,
       `CSS          ${cssEntry ? path.relative(target.dir, cssEntry) : "not detected"}`,
     ].join("\n"),
     "Install plan"
@@ -131,11 +215,10 @@ export const runInit = async (options: InitCommandOptions): Promise<number> => {
     return 0;
   }
 
-  if (options.install === false) {
-    log.info(
-      `Skipped install. Run ${manager} add ${packages.join(" ")} manually.`
-    );
-  } else {
+  if (packages.length > 0 && options.install === false) {
+    const { args, command } = addCommand(manager, packages);
+    log.info(`Skipped install. Run ${command} ${args.join(" ")} manually.`);
+  } else if (packages.length > 0) {
     const s = spinner();
     s.start("Installing packages");
     try {
@@ -147,43 +230,11 @@ export const runInit = async (options: InitCommandOptions): Promise<number> => {
     }
   }
 
+  await writeRegistry(target.dir, source.files, source.manifest);
+  log.success(`Copied Nawet DS into ${sourceDirectory}.`);
+
   if (options.css !== false) {
-    if (cssEntry) {
-      const content = await readFile(cssEntry, "utf-8");
-      const next = addStylesImport(content, {
-        packageName,
-        selection: { framework, implementation },
-      });
-
-      if (next === content) {
-        log.success(`Styles already imported in ${cssEntry}.`);
-      } else {
-        const add =
-          hasStylesImport(content, packageName) || options.yes
-            ? true
-            : ensure(
-                await confirm({
-                  initialValue: true,
-                  message: `Add @import "${packageName}/styles.css" to ${cssEntry}?`,
-                })
-              );
-
-        if (add) {
-          await writeFile(cssEntry, next, "utf-8");
-          log.success(`Updated ${cssEntry}.`);
-        }
-      }
-    } else {
-      log.warn("Could not find a Tailwind CSS entrypoint.");
-      note(
-        [
-          ...(requiresUiSdkLayer(implementation) ? ["@layer ui-sdk;", ""] : []),
-          `@import "tailwindcss";`,
-          `@import "${packageName}/styles.css";`,
-        ].join("\n"),
-        "Add this to your global CSS"
-      );
-    }
+    await connectStyles(target.dir, packageName, selection, cssEntry);
   }
 
   outro(pc.green("Nawet DS is ready."));

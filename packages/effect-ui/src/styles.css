@@ -1,0 +1,3 @@
+@import "@nawet/ds-core/globals.css";
+
+@source "./components/*.ts";

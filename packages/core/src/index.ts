@@ -1,7 +1,7 @@
-export { buttonClassName, buttonVariants } from "./recipes/button";
-export * from "./config";
-export type { ButtonVariantProps } from "./recipes/button";
-export { tokens } from "./tokens";
+export { buttonClassName, buttonVariants } from "./recipes/button.js";
+export * from "./config.js";
+export type { ButtonVariantProps } from "./recipes/button.js";
+export { tokens } from "./tokens.js";
 export type {
   ColorToken,
   DurationToken,
@@ -13,5 +13,5 @@ export type {
   ShadowToken,
   TextToken,
   TrackingToken,
-} from "./tokens";
-export { cn } from "./utils";
+} from "./tokens.js";
+export { cn } from "./utils.js";

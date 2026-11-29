@@ -15,6 +15,7 @@ import type {
   PackageManager,
   WorkspaceTarget,
 } from "./types.ts";
+import { frameworks } from "./types.ts";
 
 export class CancelledError extends Error {
   constructor(message = "Cancelled.") {
@@ -33,7 +34,7 @@ export const ensure = <T>(value: T | symbol): T => {
 };
 
 const isFramework = (value: string): value is Framework =>
-  value === "react" || value === "solid";
+  frameworks.some((framework) => framework === value);
 
 const isPackageManager = (value: string): value is PackageManager =>
   ["pnpm", "npm", "yarn", "bun"].includes(value);
@@ -75,7 +76,9 @@ export const chooseFramework = async (
 ): Promise<Framework> => {
   if (explicit) {
     if (!isFramework(explicit)) {
-      throw new Error(`Unknown framework "${explicit}". Use react or solid.`);
+      throw new Error(
+        `Unknown framework "${explicit}". Use react, solid, or effect-ui.`
+      );
     }
 
     return explicit;
@@ -89,7 +92,7 @@ export const chooseFramework = async (
 
   if (yes) {
     throw new Error(
-      "Framework detection is ambiguous. Pass --framework react or --framework solid."
+      "Framework detection is ambiguous. Pass --framework react, --framework solid, or --framework effect-ui."
     );
   }
 
@@ -106,16 +109,11 @@ export const chooseFramework = async (
 
   if (options.length === 0) {
     options.push(
-      {
-        hint: "No React dependency found",
-        label: "React",
-        value: "react",
-      },
-      {
-        hint: "No Solid dependency found",
-        label: "Solid",
-        value: "solid",
-      }
+      ...frameworks.map((framework) => ({
+        hint: `No ${frameworkLabel(framework)} dependency found`,
+        label: frameworkLabel(framework),
+        value: framework,
+      }))
     );
   }
 
@@ -134,7 +132,7 @@ export const chooseImplementation = async (
 ): Promise<Implementation> => {
   const options = implementationsFor(framework);
 
-  // Solid only ships UI SDK, so there is nothing to ask.
+  // A framework with one implementation needs no prompt.
   if (options.length === 1) {
     const [only] = options;
 
@@ -154,7 +152,7 @@ export const chooseImplementation = async (
   if (explicit) {
     if (!isImplementation(explicit)) {
       throw new Error(
-        `Unknown implementation "${explicit}". Use base-ui or ui-sdk.`
+        `Unknown implementation "${explicit}". Use base-ui, ui-sdk, or effect-ui-kit.`
       );
     }
 

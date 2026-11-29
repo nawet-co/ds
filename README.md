@@ -1,6 +1,6 @@
 # Nawet DS
 
-The official design system of Nawet Co. A framework-neutral core with React implementations on Base UI and UI SDK, plus Solid on UI SDK, all on Tailwind CSS v4.
+The official design system of Nawet Co. A framework-neutral core with web components for React and Effect UI on Tailwind CSS v4. A package is reserved for Solid 2.0 on UI SDK.
 
 Components are adapted from [shadcn/ui](https://ui.shadcn.com/) (MIT). Nawet owns the design tokens, styling, motion, composition, and original components.
 
@@ -10,6 +10,7 @@ Components are adapted from [shadcn/ui](https://ui.shadcn.com/) (MIT). Nawet own
 @nawet/ds-core            tokens, CSS, recipes, contracts
 @nawet/ds-react           React components, hooks, providers (shadcn + Base UI)
 @nawet/ds-react-ui-sdk    React components on UI SDK
+@nawet/ds-effect-ui       Effect UI components on Effect UI Kit
 @nawet/ds-solid-ui-sdk    reserved for Solid 2.0 on UI SDK
 @nawet/ds-cli             framework-aware installer and doctor
 ```
@@ -21,47 +22,24 @@ apps/showcase            documentation / preview app
 packages/core            design system core
 packages/react           React implementation (shadcn + Base UI)
 packages/react-ui-sdk    React implementation on UI SDK
+packages/effect-ui      Effect UI web implementation
 packages/solid-ui-sdk    reserved Solid 2.0 implementation on UI SDK
 packages/cli             installer and doctor CLI
 infra                    Alchemy deployment stack
 ```
 
-`@nawet/ds-core` does not depend on React or Solid. Framework packages own their components, hooks/signals, providers, primitives, Icons, and motion bindings.
+`@nawet/ds-core` is framework-neutral. Framework packages own their components, hooks/signals, providers, primitives, Icons, and motion bindings.
 
-## Install
+## Install source into an app
 
-```bash
-pnpm add @nawet/ds-react
-```
-
-`@nawet/ds-core` is installed transitively. Add it directly if you use token values in JavaScript.
-
-Import the framework stylesheet in your global CSS:
-
-```css
-@import "tailwindcss";
-@import "@nawet/ds-react/styles.css";
-
-/* Scan your app's files for Tailwind classes */
-@source "../src/**/*.{ts,tsx}";
-```
-
-Use components from subpaths:
-
-```tsx
-import { Button } from "@nawet/ds-react/components/button";
-```
-
-Components are normal package imports. There is no registry install step.
-
-## CLI
+The CLI copies Nawet source from the [public GitHub repository](https://github.com/nawet-co/ds) into the selected app's `src/nawet` directory. It installs runtime dependencies and adds a relative stylesheet import to the app's Tailwind CSS entrypoint.
 
 ```bash
-pnpm dlx @nawet/ds-cli init
-pnpm dlx @nawet/ds-cli doctor
+node --experimental-strip-types /path/to/ds/packages/cli/src/cli.ts init -c /path/to/app
+node --experimental-strip-types /path/to/ds/packages/cli/src/cli.ts init -c /path/to/monorepo apps/web
 ```
 
-The CLI detects the framework and workspace, confirms the plan, installs the core and framework packages, and can add the stylesheet import to the app's Tailwind entrypoint. See [packages/cli](packages/cli/README.md).
+Commit the copied files and app lockfile with your project. Import components from their copied paths. To refresh, rerun `init` to copy the latest source from GitHub's `main` branch. See the [CLI guide](packages/cli/README.md) for setup and diagnostics.
 
 ## Requirements
 

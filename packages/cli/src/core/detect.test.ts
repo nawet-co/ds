@@ -40,6 +40,26 @@ test("detects Solid from dependencies", () => {
   assert.equal(detection?.metaFramework, "SolidStart");
 });
 
+test("detects Effect UI from a snapshot dependency and checks its Effect runtime", () => {
+  const [detection] = detectFrameworks({
+    dependencies: {
+      "@effect/ui": "https://pkg.pr.new/Effect-TS/ui/@effect/ui@b54eb81e7",
+      effect: "^4.1.6",
+    },
+  });
+
+  assert.equal(detection?.framework, "effect-ui");
+  assert.equal(detection?.version, "4.1.6");
+  assert.deepEqual(detection?.evidence, ["@effect/ui"]);
+  assert.deepEqual(
+    detectFrameworks({ dependencies: { effect: "^4.1.6" } }),
+    []
+  );
+  assert.equal(isFrameworkSupported("effect-ui", "4.1.5"), false);
+  assert.equal(isFrameworkSupported("effect-ui", "4.1.6"), true);
+  assert.equal(isFrameworkSupported("effect-ui", "5.0.0"), false);
+});
+
 test("reports ambiguous repositories", () => {
   const detections = detectFrameworks({
     dependencies: {

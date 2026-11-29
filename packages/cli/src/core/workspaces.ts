@@ -105,9 +105,7 @@ const listWorkspaceTargets = async (
     })
   );
 
-  return targets
-    .filter((target) => target.detections.length > 0)
-    .toSorted((left, right) => left.dir.localeCompare(right.dir));
+  return targets.toSorted((left, right) => left.dir.localeCompare(right.dir));
 };
 
 const targetFromDirectory = async (
@@ -149,7 +147,10 @@ export const resolveTarget = async ({
     };
   }
 
-  const candidates = await listWorkspaceTargets(resolvedDirectory);
+  const workspaceTargets = await listWorkspaceTargets(resolvedDirectory);
+  const candidates = workspaceTargets.filter(
+    (candidate) => candidate.detections.length > 0
+  );
 
   if (candidates.length > 0) {
     return {
@@ -160,7 +161,7 @@ export const resolveTarget = async ({
   }
 
   return {
-    candidates: [],
+    candidates: directTarget ? [directTarget] : [],
     root: resolvedDirectory,
     target: directTarget,
   };

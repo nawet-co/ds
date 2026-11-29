@@ -103,3 +103,13 @@ test("works without an existing Tailwind import", () => {
 
   assert.match(next, /^@import "@nawet\/ds-react\/styles.css";/u);
 });
+
+test("inserts the copied stylesheet after Tailwind source options", () => {
+  assert.equal(
+    addStylesImport('@import "tailwindcss" source("../");\n', {
+      packageName: "../nawet",
+      selection: baseUi,
+    }),
+    '@import "tailwindcss" source("../");\n@import "../nawet/styles.css";\n'
+  );
+});

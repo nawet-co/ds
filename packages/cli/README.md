@@ -1,59 +1,44 @@
 # @nawet/ds-cli
 
-Framework-aware installer and diagnostics for Nawet DS.
+Copies Nawet DS source into an app from the public [Nawet GitHub repository](https://github.com/nawet-co/ds).
 
-```bash
-nawet-ds init
-nawet-ds doctor
+Run from a design-system checkout with its dependencies installed. Git and Node are required. The same commands are available through the built `nawet-ds` binary.
+
+```sh
+node --experimental-strip-types /path/to/ds/packages/cli/src/cli.ts init -c /path/to/app
+node --experimental-strip-types /path/to/ds/packages/cli/src/cli.ts init -c /path/to/monorepo apps/web
+node --experimental-strip-types /path/to/ds/packages/cli/src/cli.ts doctor -c /path/to/app
 ```
 
-## Frameworks and implementations
+## Source install
 
-The CLI targets two frameworks. Each framework maps to an implementation, and each pair maps to one package.
+`init` detects the app's framework and package manager. For a monorepo, pass the app path or choose a workspace interactively. The CLI copies the selected adapter, core tokens and styles into that app's `src/nawet`, adds runtime dependencies, and imports the stylesheet in the app's Tailwind entrypoint. Import components from the copied source, and commit it together with the app's lockfile.
 
-| Framework | Implementation   | Package                  |
-| --------- | ---------------- | ------------------------ |
-| React     | shadcn + Base UI | `@nawet/ds-react`        |
-| React     | UI SDK           | `@nawet/ds-react-ui-sdk` |
-| Solid     | UI SDK           | `@nawet/ds-solid-ui-sdk` |
+| Framework | Implementation flag | Adapter                    |
+| --------- | ------------------- | -------------------------- |
+| React     | `base-ui`           | shadcn + Base UI (default) |
+| React     | `ui-sdk`            | UI SDK                     |
+| Effect UI | `effect-ui-kit`     | Effect UI Kit              |
+| Solid     | `ui-sdk`            | Reserved for Solid 2.0     |
 
-`init` asks for the framework, then for the implementation. Solid ships UI SDK only, so it skips the second question and installs `@nawet/ds-solid-ui-sdk` directly. React keeps Base UI as the default when prompts are skipped.
+The installer reads the public repository's `main` branch. The installer records the resolved commit in `src/nawet/registry.json`.
 
-UI SDK requires `@layer ui-sdk;` above the Tailwind import. When the selected implementation is UI SDK, `init` adds the layer statement and `doctor` verifies its position.
+Rerun `init` to refresh. The installer preserves local edits by stopping if a file would be overwritten. Use `--dry-run` to check the source, destination, and dependency list first.
 
-## Commands
+## Workspace packages
 
-### `init`
+To refresh source inside an existing local workspace package, target the package directory and pass `--no-css`. Export the copied components and stylesheet from the package, then import them by package name in your apps.
 
-Detects the framework and target workspace, confirms the plan, installs `@nawet/ds-core` plus the framework package, and optionally adds the stylesheet import to the app's Tailwind entrypoint.
-
-```bash
-nawet-ds init
-nawet-ds init -c apps/dashboard
-nawet-ds init --framework react
-nawet-ds init --framework react --implementation ui-sdk
-nawet-ds init --framework solid
-nawet-ds init --dry-run
-```
-
-When the target has no detectable framework, both React and Solid are offered. When exactly one framework is detected, it is selected automatically.
-
-### `doctor`
-
-Checks the installed package, framework and peer versions, Tailwind v4, the styles import, duplicate React copies (React only), and the UI SDK cascade layer (UI SDK only).
-
-```bash
-nawet-ds doctor
-nawet-ds doctor -c apps/dashboard
-nawet-ds doctor --framework solid
+```sh
+nawet-ds init packages/ds --framework effect-ui --no-css
 ```
 
 ## Flags
 
 ```text
--f, --framework <react|solid>
--i, --implementation <base-ui|ui-sdk>
 -c, --cwd <path>
+-f, --framework <react|solid|effect-ui>
+-i, --implementation <base-ui|ui-sdk|effect-ui-kit>
 -p, --package-manager <pnpm|npm|yarn|bun>
 -y, --yes
     --dry-run
@@ -61,6 +46,4 @@ nawet-ds doctor --framework solid
     --no-css
 ```
 
-`--implementation base-ui` is React-only. Solid rejects it with an explicit error.
-
-The CLI never silently guesses in a multi-workspace repository. Pass `-c` or choose a workspace interactively.
+`doctor` checks the copied source, runtime, and CSS import. For UI SDK it also checks that `@layer ui-sdk;` appears before the Tailwind import.

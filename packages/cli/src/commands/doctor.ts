@@ -1,4 +1,4 @@
-import { readFile, realpath } from "node:fs/promises";
+import { access, readFile, realpath } from "node:fs/promises";
 import { createRequire } from "node:module";
 import path from "node:path";
 
@@ -12,7 +12,12 @@ import {
   hasUiSdkLayer,
   uiSdkLayerPrecedesTailwind,
 } from "../core/css.ts";
-import { describeDetection, isFrameworkSupported } from "../core/detect.ts";
+import {
+  describeDetection,
+  frameworkLabel,
+  frameworkRuntimes,
+  isFrameworkSupported,
+} from "../core/detect.ts";
 import {
   implementationLabel,
   packageFor,
@@ -23,6 +28,12 @@ import {
   chooseImplementation,
   chooseTarget,
 } from "../core/prompts.ts";
+import {
+  readRegistryManifest,
+  readRegistryManifestAt,
+  relativeImport,
+  sourceDirectory,
+} from "../core/registry.ts";
 import { resolveTarget } from "../core/workspaces.ts";
 
 export interface DoctorCommandOptions {
@@ -87,6 +98,32 @@ const add = (checks: Check[], level: CheckLevel, message: string): void => {
   checks.push({ level, message });
 };
 
+const installedSourceDirectory = (
+  targetDir: string,
+  packageName: string
+): string | undefined => {
+  try {
+    const require = createRequire(path.join(targetDir, "package.json"));
+    return path.dirname(require.resolve(`${packageName}/registry.json`));
+  } catch {
+    return undefined;
+  }
+};
+
+const checkCopiedStyles = async (
+  directory: string,
+  checks: Check[]
+): Promise<void> => {
+  try {
+    await Promise.all([
+      access(path.join(directory, "styles.css")),
+      access(path.join(directory, "core/styles/globals.css")),
+    ]);
+  } catch {
+    add(checks, "error", "Copied styles are missing. Run nawet-ds init.");
+  }
+};
+
 // The command intentionally keeps all user-facing checks in one readable flow.
 // eslint-disable-next-line complexity
 export const runDoctor = async (
@@ -112,26 +149,50 @@ export const runDoctor = async (
     options.framework,
     Boolean(options.yes)
   );
+  const local = await readRegistryManifest(target.dir);
   const implementation = await chooseImplementation(
     framework,
-    options.implementation,
+    options.implementation ?? local?.implementation,
     Boolean(options.yes)
   );
   const packageName = packageFor(framework, implementation);
   const checks: Check[] = [];
-  const frameworkVersion = await installedVersion(target.dir, packageName);
-
-  if (frameworkVersion) {
-    add(checks, "success", `${packageName} ${frameworkVersion}`);
+  const localPackageSource = installedSourceDirectory(target.dir, "ds");
+  const installedPackageName = localPackageSource ? "ds" : packageName;
+  const installedSource =
+    localPackageSource ?? installedSourceDirectory(target.dir, packageName);
+  const copiedFrom = installedSource ?? path.join(target.dir, sourceDirectory);
+  const copied = installedSource
+    ? await readRegistryManifestAt(installedSource)
+    : local;
+  if (copied) {
+    await checkCopiedStyles(copiedFrom, checks);
+    const matches =
+      copied.framework === framework &&
+      copied.implementation === implementation;
+    add(
+      checks,
+      matches ? "success" : "error",
+      matches
+        ? `Copied source at ${copied.commit}`
+        : "The selected implementation differs from the copied source."
+    );
   } else {
-    add(checks, "error", `${packageName} is not installed.`);
-  }
-
-  const coreVersion = await installedVersion(target.dir, "@nawet/ds-core");
-  if (coreVersion) {
-    add(checks, "success", `@nawet/ds-core ${coreVersion}`);
-  } else {
-    add(checks, "error", "@nawet/ds-core is not installed.");
+    const versions = await Promise.all(
+      [packageName, "@nawet/ds-core"].map(async (name) => ({
+        name,
+        version: await installedVersion(target.dir, name),
+      }))
+    );
+    for (const { name, version } of versions) {
+      add(
+        checks,
+        version ? "success" : "error",
+        version
+          ? `${name} ${version}`
+          : `${name} is not installed. Run nawet-ds init.`
+      );
+    }
   }
 
   const detection = target.detections.find(
@@ -139,25 +200,36 @@ export const runDoctor = async (
   );
 
   if (detection) {
-    const runtimeName = framework === "react" ? "react" : "solid-js";
-    const runtimeVersion =
-      (await installedVersion(target.dir, runtimeName)) ?? detection.version;
+    const runtimeName = frameworkRuntimes[framework].name;
+    const installedRuntime = await installedVersion(target.dir, runtimeName);
+    const runtimeVersion = installedRuntime ?? detection.version;
 
-    if (isFrameworkSupported(framework, runtimeVersion)) {
+    if (framework === "effect-ui" && !installedRuntime) {
+      add(checks, "error", "Could not resolve effect.");
+    } else if (isFrameworkSupported(framework, runtimeVersion)) {
       add(
         checks,
         "success",
         `${runtimeName} ${runtimeVersion ?? "version unknown"} is supported`
       );
     } else {
-      add(checks, "error", `${runtimeName} ${runtimeVersion} is too old.`);
+      add(checks, "error", `${runtimeName} ${runtimeVersion} is unsupported.`);
     }
   } else {
     add(
       checks,
       "warn",
-      `Could not verify ${framework === "react" ? "React" : "Solid"} from package.json.`
+      `Could not verify ${frameworkLabel(framework)} from package.json.`
     );
+  }
+
+  if (framework === "effect-ui") {
+    const uiVersion = await installedVersion(target.dir, "@effect/ui");
+    if (uiVersion) {
+      add(checks, "success", `@effect/ui ${uiVersion}`);
+    } else {
+      add(checks, "error", "@effect/ui is not installed.");
+    }
   }
 
   const tailwind = await installedVersion(target.dir, "tailwindcss");
@@ -185,13 +257,17 @@ export const runDoctor = async (
   const cssEntry = await findCssEntry(target.dir);
   if (cssEntry) {
     const content = await readFile(cssEntry, "utf-8");
-    if (hasStylesImport(content, packageName)) {
+    const styles =
+      local && !installedSource
+        ? relativeImport(path.dirname(cssEntry), copiedFrom)
+        : installedPackageName;
+    if (hasStylesImport(content, styles)) {
       add(checks, "success", `Styles imported in ${cssEntry}.`);
     } else {
       add(
         checks,
         "error",
-        `Add @import "${packageName}/styles.css" to ${cssEntry}.`
+        `Add @import "${styles}/styles.css" to ${cssEntry}.`
       );
     }
 
