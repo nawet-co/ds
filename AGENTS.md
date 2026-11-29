@@ -136,3 +136,5 @@ Most formatting and common issues are automatically fixed by Oxlint + Oxfmt. Run
 - UI SDK owns roles, IDs, ARIA state, roving focus, and `data-slot`. Style its parts through the `data-*` attributes it exposes; do not rename or duplicate them.
 - `packages/react-ui-sdk/src/styles.css` declares `@layer ui-sdk;` before the Tailwind import. Keep it there.
 - UI SDK theme variables (`--ui-*`) are mapped to Nawet tokens in that stylesheet. Add token mappings there rather than hard-coding colors in components.
+
+This project declares references in `agent-reference.json` and `agent-reference.local.json`; `agent-reference status` lists them, and `agent-reference get <name>` checks one out and prints its path.

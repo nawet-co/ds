@@ -1,0 +1,24 @@
+{
+  "references": {
+    "@base-ui/react": {
+      "source": "npm:@base-ui/react@1.9.0",
+      "description": "Primitive behavior, keyboard handling, and tests for the React Base UI adapter's locked release."
+    },
+    "effect-ui": {
+      "source": "github:Effect-TS/ui",
+      "ref": "b54eb81e795c15fcbb6f48c0c83f996747af64e8",
+      "description": "Effect UI, Kit, and DevTools source and examples at the adapter's shared preview snapshot."
+    },
+    "shadcn": {
+      "source": "github:shadcn-ui/ui",
+      "ref": "63c1308d112b6b1205d86244a156cca1abef5087",
+      "directory": "packages/shadcn",
+      "description": "Upstream source installer and registry code from the same repository snapshot as @shadcn/react 0.3.1."
+    },
+    "ui-sdk": {
+      "source": "github:vercel-labs/ui",
+      "ref": "2f1b22c8a9823df202441ad46722c2e8fc1ba638",
+      "description": "React and Core 0.1.0-beta.16 source and tests for slots, ARIA state, and focus behavior."
+    }
+  }
+}

@@ -45,6 +45,7 @@ lerna-debug.log*
 
 .alchemy
 .vercel
+agent-reference.local.json
 
 # Testing
 coverage
