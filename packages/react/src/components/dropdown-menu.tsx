@@ -44,7 +44,7 @@ function DropdownMenuContent({
         <MenuPrimitive.Popup
           data-slot="dropdown-menu-content"
           className={cn(
-            "bg-popover text-popover-foreground ring-foreground/5 dark:ring-foreground/10 z-50 max-h-(--available-height) w-(--anchor-width) min-w-48 origin-(--transform-origin) overflow-x-hidden overflow-y-auto rounded-3xl p-1.5 shadow-lg ring-1 outline-none data-closed:overflow-hidden",
+            "bg-popover text-popover-foreground ring-foreground/5 dark:ring-foreground/10 z-50 max-h-(--available-height) w-(--anchor-width) min-w-48 origin-(--transform-origin) overflow-x-hidden overflow-y-auto rounded-3xl p-1.5 shadow-lg ring-[length:calc(var(--nawet-borders)*1px)] outline-none data-closed:overflow-hidden",
             className
           )}
           render={
@@ -149,7 +149,7 @@ function DropdownMenuSubContent({
     <DropdownMenuContent
       data-slot="dropdown-menu-sub-content"
       className={cn(
-        "bg-popover text-popover-foreground ring-foreground/5 dark:ring-foreground/10 w-auto min-w-36 rounded-3xl p-1.5 shadow-lg ring-1",
+        "bg-popover text-popover-foreground ring-foreground/5 dark:ring-foreground/10 w-auto min-w-36 rounded-3xl p-1.5 shadow-lg ring-[length:calc(var(--nawet-borders)*1px)]",
         className
       )}
       align={align}

@@ -15,6 +15,12 @@ export interface FrameworkSelection {
   implementation: Implementation;
 }
 
+export type InstallMode = "styles" | "components";
+
+export type InstallationSelection =
+  | { mode: "styles"; framework?: never; implementation?: never }
+  | (FrameworkSelection & { mode?: "components" });
+
 export type PackageManager = "pnpm" | "npm" | "yarn" | "bun";
 
 export interface PackageJson {

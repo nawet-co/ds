@@ -33,6 +33,15 @@ import { tokens } from "@nawet/ds-core/tokens";
 import { defaultNawetConfig, type NawetConfig } from "@nawet/ds-core";
 ```
 
+## Styling interface
+
+The [styling contract](src/STYLING.md) documents semantic variables, shared
+button/input recipes, and central radius and border settings. The CLI installs
+this contract with either installation path, plus a discoverable Nawet agent
+skill. Optional framework components consume the same recipes as app-owned
+controls. The control settings currently cover those two recipes; other
+components can adopt the contract incrementally.
+
 ## Token pipeline
 
 ```bash

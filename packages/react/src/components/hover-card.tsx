@@ -40,7 +40,7 @@ function HoverCardContent({
         <PreviewCardPrimitive.Popup
           data-slot="hover-card-content"
           className={cn(
-            "bg-popover text-popover-foreground ring-foreground/5 dark:ring-foreground/10 z-50 w-72 origin-(--transform-origin) rounded-3xl p-4 text-sm shadow-lg ring-1 outline-hidden",
+            "bg-popover text-popover-foreground ring-foreground/5 dark:ring-foreground/10 z-50 w-72 origin-(--transform-origin) rounded-3xl p-4 text-sm shadow-lg ring-[length:calc(var(--nawet-borders)*1px)] outline-hidden",
             className
           )}
           render={

@@ -8,7 +8,8 @@ const toggleVariants = cva(
     variants: {
       variant: {
         default: "bg-transparent",
-        outline: "border-input hover:bg-muted border bg-transparent",
+        outline:
+          "border-input hover:bg-muted border-[length:calc(var(--nawet-borders)*1px)] bg-transparent",
       },
       size: {
         default:

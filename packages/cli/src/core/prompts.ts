@@ -12,6 +12,7 @@ import { detectPackageManager } from "./package-manager.ts";
 import type {
   Framework,
   Implementation,
+  InstallMode,
   PackageManager,
   WorkspaceTarget,
 } from "./types.ts";
@@ -38,6 +39,40 @@ const isFramework = (value: string): value is Framework =>
 
 const isPackageManager = (value: string): value is PackageManager =>
   ["pnpm", "npm", "yarn", "bun"].includes(value);
+
+export const chooseInstallMode = async (
+  explicit: string | undefined,
+  yes: boolean
+): Promise<InstallMode> => {
+  if (explicit) {
+    if (explicit !== "styles" && explicit !== "components") {
+      throw new Error(
+        `Unknown install mode "${explicit}". Use styles or components.`
+      );
+    }
+    return explicit;
+  }
+  if (yes) {
+    return "components";
+  }
+  return ensure<InstallMode>(
+    await select<InstallMode>({
+      message: "What should Nawet DS install?",
+      options: [
+        {
+          hint: "Apply Nawet to your own components",
+          label: "Styling + agent skill",
+          value: "styles",
+        },
+        {
+          hint: "Include ready-made framework components",
+          label: "Styling + agent skill + components",
+          value: "components",
+        },
+      ],
+    })
+  );
+};
 
 export const chooseTarget = async (
   candidates: WorkspaceTarget[],

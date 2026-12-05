@@ -32,6 +32,7 @@ import {
   readRegistryManifest,
   readRegistryManifestAt,
   relativeImport,
+  skillFile,
   sourceDirectory,
 } from "../core/registry.ts";
 import { resolveTarget } from "../core/workspaces.ts";
@@ -124,6 +125,55 @@ const checkCopiedStyles = async (
   }
 };
 
+const checkStylesInstallation = async (targetDir: string): Promise<number> => {
+  const checks: Check[] = [];
+  await checkCopiedStyles(path.join(targetDir, sourceDirectory), checks);
+  try {
+    await access(path.join(targetDir, skillFile));
+    add(checks, "success", "Nawet agent skill is installed.");
+  } catch {
+    add(checks, "error", "Nawet agent skill is missing. Run nawet-ds init.");
+  }
+  const tailwind = await installedVersion(targetDir, "tailwindcss");
+  add(
+    checks,
+    tailwind && gte(tailwind, "4.0.0") ? "success" : "error",
+    tailwind
+      ? `tailwindcss ${tailwind}${gte(tailwind, "4.0.0") ? "" : " is not v4."}`
+      : "Could not resolve tailwindcss."
+  );
+  const cssEntry = await findCssEntry(targetDir);
+  if (cssEntry) {
+    const styles = relativeImport(
+      path.dirname(cssEntry),
+      path.join(targetDir, sourceDirectory)
+    );
+    const connected = hasStylesImport(
+      await readFile(cssEntry, "utf-8"),
+      styles
+    );
+    add(
+      checks,
+      connected ? "success" : "error",
+      connected
+        ? `Styles imported in ${cssEntry}.`
+        : `Add @import "${styles}/styles.css" to ${cssEntry}.`
+    );
+  } else {
+    add(checks, "warn", "Could not find a Tailwind CSS entrypoint.");
+  }
+  for (const check of checks) {
+    log[check.level](check.message);
+  }
+  const errors = checks.filter((check) => check.level === "error").length;
+  outro(
+    errors > 0
+      ? pc.red("Nawet DS needs attention.")
+      : pc.green("Nawet styling looks healthy.")
+  );
+  return errors > 0 ? 1 : 0;
+};
+
 // The command intentionally keeps all user-facing checks in one readable flow.
 // eslint-disable-next-line complexity
 export const runDoctor = async (
@@ -144,12 +194,20 @@ export const runDoctor = async (
   }
 
   const target = await chooseTarget(resolved.candidates, Boolean(options.yes));
+  const local = await readRegistryManifest(target.dir);
+  if (local?.mode === "styles") {
+    if (options.framework || options.implementation) {
+      throw new Error(
+        "This is a styling-only installation; framework and implementation checks do not apply."
+      );
+    }
+    return await checkStylesInstallation(target.dir);
+  }
   const framework = await chooseFramework(
     target,
     options.framework,
     Boolean(options.yes)
   );
-  const local = await readRegistryManifest(target.dir);
   const implementation = await chooseImplementation(
     framework,
     options.implementation ?? local?.implementation,

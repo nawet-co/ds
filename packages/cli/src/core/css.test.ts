@@ -74,6 +74,17 @@ test("does not add the layer for Base UI", () => {
   assert.equal(hasUiSdkLayer(next), false);
 });
 
+test("connects styling-only installations without a framework or UI SDK layer", () => {
+  const options = {
+    packageName: "./nawet",
+    selection: { mode: "styles" as const },
+  };
+  const once = addStylesImport('@import "tailwindcss";\n', options);
+  assert.equal(hasUiSdkLayer(once), false);
+  assert.equal(hasStylesImport(once, "./nawet"), true);
+  assert.equal(addStylesImport(once, options), once);
+});
+
 test("detects the styles import regardless of quote style", () => {
   assert.equal(
     hasStylesImport(

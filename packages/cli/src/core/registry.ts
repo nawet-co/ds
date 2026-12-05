@@ -6,7 +6,7 @@ import path from "node:path";
 import { execa } from "execa";
 import { glob } from "tinyglobby";
 
-import type { FrameworkSelection, PackageJson } from "./types.ts";
+import type { InstallationSelection, PackageJson } from "./types.ts";
 
 export const registryUrl = "https://github.com/nawet-co/ds.git";
 export const sourceDirectory = "src/nawet";
@@ -14,11 +14,18 @@ const configName = "registry.json";
 const coreImport =
   /(?<quote>["'])@nawet\/ds-core(?<subpath>\/[\w./-]+)?\k<quote>/gu;
 
-interface RegistryManifest extends FrameworkSelection {
+type RegistryManifest = InstallationSelection & {
   commit: string;
   files: Record<string, string>;
   repository: string;
-}
+};
+
+export const skillFile = ".agents/skills/nawet-design/SKILL.md";
+
+const destinationFor = (target: string, file: string): string =>
+  file === skillFile
+    ? path.join(target, file)
+    : path.join(target, sourceDirectory, file);
 
 const fileHash = (content: string): string =>
   createHash("sha256").update(content).digest("hex");
@@ -76,7 +83,7 @@ const readSource = async (
   effect: boolean
 ): Promise<[string, string][]> => {
   const cwd = path.join(root, "packages", folder, "src");
-  const files = await glob("**/*.{ts,tsx,css}", {
+  const files = await glob("**/*.{ts,tsx,css,md}", {
     cwd,
     followSymbolicLinks: false,
     ignore: ["**/*.test.*", "**/*.spec.*"],
@@ -108,13 +115,66 @@ const readPackage = async (
     )
   ) as PackageJson;
 
-export const loadRegistry = async (
+export const collectRegistry = async (
+  checkout: string,
   packageName: string,
-  selection: FrameworkSelection
+  selection: InstallationSelection,
+  commit: string
 ) => {
-  const checkout = await mkdtemp(path.join(tmpdir(), "nawet-registry-"));
   const folder = packageName.slice("@nawet/ds-".length);
   const effect = selection.framework === "effect-ui";
+  const emptyPackage: PackageJson = {};
+  const [coreFiles, adapterFiles, core, adapter, license, skill] =
+    await Promise.all([
+      readSource(checkout, "core", "", effect),
+      selection.mode === "styles"
+        ? []
+        : readSource(checkout, folder, ".", effect),
+      readPackage(checkout, "core"),
+      selection.mode === "styles"
+        ? emptyPackage
+        : readPackage(checkout, folder),
+      readFile(path.join(checkout, "LICENSE"), "utf-8"),
+      readFile(
+        path.join(checkout, "packages/core/skills/nawet-design/SKILL.md"),
+        "utf-8"
+      ),
+    ]);
+  const dependencies: Record<string, string | undefined> = {
+    tailwindcss: "^4.0.0",
+    ...core.peerDependencies,
+    ...adapter.peerDependencies,
+    ...core.dependencies,
+    ...adapter.dependencies,
+    ...(effect
+      ? { "@effect/ui": adapter.devDependencies?.["@effect/ui"] }
+      : {}),
+  };
+  const files = new Map<string, string>([
+    ...coreFiles,
+    ...adapterFiles,
+    ["LICENSE", license],
+    [skillFile, skill],
+  ]);
+  if (selection.mode === "styles") {
+    files.set("styles.css", '@import "./core/styles/globals.css";\n');
+  }
+  const manifest: RegistryManifest = {
+    ...selection,
+    commit,
+    files: Object.fromEntries(
+      [...files].map(([file, content]) => [file, fileHash(content)])
+    ),
+    repository: registryUrl,
+  };
+  return { dependencies, files, manifest };
+};
+
+export const loadRegistry = async (
+  packageName: string,
+  selection: InstallationSelection
+) => {
+  const checkout = await mkdtemp(path.join(tmpdir(), "nawet-registry-"));
 
   try {
     await execa("git", ["init", "--quiet"], { cwd: checkout });
@@ -134,41 +194,10 @@ export const loadRegistry = async (
       cwd: checkout,
     });
 
-    const [coreFiles, adapterFiles] = await Promise.all([
-      readSource(checkout, "core", "", effect),
-      readSource(checkout, folder, ".", effect),
-    ]);
-    const [{ stdout: commit }, core, adapter, license] = await Promise.all([
-      execa("git", ["rev-parse", "HEAD"], { cwd: checkout }),
-      readPackage(checkout, "core"),
-      readPackage(checkout, folder),
-      readFile(path.join(checkout, "LICENSE"), "utf-8"),
-    ]);
-    const dependencies = {
-      tailwindcss: "^4.0.0",
-      ...core.peerDependencies,
-      ...adapter.peerDependencies,
-      ...core.dependencies,
-      ...adapter.dependencies,
-      ...(effect
-        ? { "@effect/ui": adapter.devDependencies?.["@effect/ui"] }
-        : {}),
-    };
-    const files = new Map([
-      ...coreFiles,
-      ...adapterFiles,
-      ["LICENSE", license],
-    ]);
-    const manifest = {
-      ...selection,
-      commit,
-      files: Object.fromEntries(
-        [...files].map(([file, content]) => [file, fileHash(content)])
-      ),
-      repository: registryUrl,
-    };
-
-    return { dependencies, files, manifest };
+    const { stdout: commit } = await execa("git", ["rev-parse", "HEAD"], {
+      cwd: checkout,
+    });
+    return await collectRegistry(checkout, packageName, selection, commit);
   } finally {
     await rm(checkout, { force: true, recursive: true });
   }
@@ -179,10 +208,9 @@ export const validateRegistryFiles = async (
   files: Map<string, string>,
   previous?: RegistryManifest
 ): Promise<void> => {
-  const root = path.join(target, sourceDirectory);
   const conflicts = await Promise.all(
     [...files].map(async ([file, content]) => {
-      const existing = await readIfPresent(path.join(root, file));
+      const existing = await readIfPresent(destinationFor(target, file));
       return existing !== undefined &&
         existing !== content &&
         fileHash(existing) !== previous?.files[file]
@@ -206,7 +234,7 @@ export const writeRegistry = async (
   const root = path.join(target, sourceDirectory);
   await Promise.all(
     [...files].map(async ([file, content]) => {
-      const destination = path.join(root, file);
+      const destination = destinationFor(target, file);
       await mkdir(path.dirname(destination), { recursive: true });
       await writeFile(destination, content);
     })

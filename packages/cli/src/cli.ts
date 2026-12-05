@@ -20,10 +20,16 @@ const program = new Command()
 
 program
   .command("init")
-  .description("Install Nawet DS in a React, Solid, or Effect UI workspace")
+  .description(
+    "Install Nawet styling and agent skill, optionally with components"
+  )
   .argument("[directory]", "workspace directory (defaults to cwd)")
   .option("-c, --cwd <path>", "directory to scan", process.cwd())
   .option("-f, --framework <framework>", "react, solid, or effect-ui")
+  .option(
+    "--mode <mode>",
+    "styles or components (with --yes, defaults to components)"
+  )
   .option(
     "-i, --implementation <implementation>",
     "base-ui (React), ui-sdk (React and Solid), or effect-ui-kit (Effect UI)"
@@ -43,6 +49,7 @@ program
         framework?: string;
         implementation?: string;
         install?: boolean;
+        mode?: string;
         packageManager?: string;
         yes?: boolean;
       }
@@ -54,6 +61,7 @@ program
         framework: options.framework,
         implementation: options.implementation,
         install: options.install,
+        mode: options.mode,
         packageManager: options.packageManager,
         target: directory,
         yes: options.yes,

@@ -9,6 +9,7 @@
 @import "./tokens/theme.css";
 @import "./tokens/chart.css";
 @import "./tokens/base.css";
+@import "./controls.css";
 
 @custom-variant dark (&:where(.dark, .dark *));
 

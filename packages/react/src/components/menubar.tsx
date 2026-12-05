@@ -26,7 +26,10 @@ function Menubar({ className, ...props }: MenubarPrimitive.Props) {
   return (
     <MenubarPrimitive
       data-slot="menubar"
-      className={cn("flex h-9 items-center rounded-3xl border p-1", className)}
+      className={cn(
+        "flex h-9 items-center rounded-3xl border-[length:calc(var(--nawet-borders)*1px)] p-1",
+        className
+      )}
       {...props}
     />
   );
@@ -78,7 +81,7 @@ function MenubarContent({
       alignOffset={alignOffset}
       sideOffset={sideOffset}
       className={cn(
-        "bg-popover text-popover-foreground ring-foreground/5 dark:ring-foreground/10 min-w-48 rounded-3xl p-1.5 shadow-lg ring-1",
+        "bg-popover text-popover-foreground ring-foreground/5 dark:ring-foreground/10 min-w-48 rounded-3xl p-1.5 shadow-lg ring-[length:calc(var(--nawet-borders)*1px)]",
         className
       )}
       {...props}
@@ -253,7 +256,7 @@ function MenubarSubContent({
     <DropdownMenuSubContent
       data-slot="menubar-sub-content"
       className={cn(
-        "bg-popover text-popover-foreground ring-foreground/5 dark:ring-foreground/10 min-w-32 rounded-3xl p-1.5 shadow-lg ring-1",
+        "bg-popover text-popover-foreground ring-foreground/5 dark:ring-foreground/10 min-w-32 rounded-3xl p-1.5 shadow-lg ring-[length:calc(var(--nawet-borders)*1px)]",
         className
       )}
       {...props}

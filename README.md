@@ -32,6 +32,8 @@ infra                    Alchemy deployment stack
 
 ## Install source into an app
 
+The CLI offers styling + agent skill, or styling + agent skill + framework components. Styling-only installs keep your app’s components and skip adapter dependencies. Both paths include the shared recipes and [styling contract](packages/core/src/STYLING.md).
+
 The CLI copies Nawet source from the [public GitHub repository](https://github.com/nawet-co/ds) into the selected app's `src/nawet` directory. It installs runtime dependencies and adds a relative stylesheet import to the app's Tailwind CSS entrypoint.
 
 ```bash

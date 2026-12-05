@@ -39,7 +39,7 @@ function PopoverContent({
         <PopoverPrimitive.Popup
           data-slot="popover-content"
           className={cn(
-            "bg-popover text-popover-foreground ring-foreground/5 dark:ring-foreground/10 z-50 flex w-72 origin-(--transform-origin) flex-col gap-4 rounded-3xl p-4 text-sm shadow-lg ring-1 outline-hidden",
+            "bg-popover text-popover-foreground ring-foreground/5 dark:ring-foreground/10 z-50 flex w-72 origin-(--transform-origin) flex-col gap-4 rounded-3xl p-4 text-sm shadow-lg ring-[length:calc(var(--nawet-borders)*1px)] outline-hidden",
             className
           )}
           render={

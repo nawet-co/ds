@@ -1,0 +1,45 @@
+/* Public styling settings for the shared button and input recipes. */
+@layer base {
+  :root {
+    --nawet-button-radius: calc(var(--radius) * 2.6);
+    --nawet-input-radius: calc(var(--radius) * 2.2);
+    --nawet-card-radius: calc(var(--radius) * 2.6);
+    --nawet-card-border-width: 0px;
+    --nawet-control-border-width: 1px;
+    --nawet-control-border-color: transparent;
+  }
+}
+
+@layer components {
+  .nawet-card {
+    --card-spacing: var(--nawet-card-padding, calc(var(--spacing) * 6));
+    --nawet-parent-radius: var(--nawet-card-radius);
+    --nawet-parent-border-width: calc(
+      var(--nawet-borders) * var(--nawet-card-border-width)
+    );
+    --nawet-parent-inset: var(--card-spacing);
+
+    border-radius: var(--nawet-card-radius);
+    border-width: calc(var(--nawet-borders) * var(--nawet-card-border-width));
+    border-style: solid;
+  }
+
+  .nawet-card[data-size="sm"] {
+    --card-spacing: var(--nawet-card-padding, calc(var(--spacing) * 4));
+  }
+
+  /* Opt in on the element whose corner is aligned with the card's corner. */
+  .nawet-radius-nested {
+    --nawet-nested-radius: max(
+      0px,
+      calc(
+        var(--nawet-parent-radius) - var(--nawet-parent-border-width) -
+          var(--nawet-nested-inset, var(--nawet-parent-inset))
+      )
+    );
+    --nawet-button-radius: var(--nawet-nested-radius);
+    --nawet-input-radius: var(--nawet-nested-radius);
+
+    border-radius: var(--nawet-nested-radius);
+  }
+}

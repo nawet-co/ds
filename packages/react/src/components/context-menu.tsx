@@ -55,7 +55,7 @@ function ContextMenuContent({
         <ContextMenuPrimitive.Popup
           data-slot="context-menu-content"
           className={cn(
-            "bg-popover text-popover-foreground ring-foreground/5 dark:ring-foreground/10 z-50 max-h-(--available-height) min-w-48 origin-(--transform-origin) overflow-x-hidden overflow-y-auto rounded-3xl p-1.5 shadow-lg ring-1 outline-none",
+            "bg-popover text-popover-foreground ring-foreground/5 dark:ring-foreground/10 z-50 max-h-(--available-height) min-w-48 origin-(--transform-origin) overflow-x-hidden overflow-y-auto rounded-3xl p-1.5 shadow-lg ring-[length:calc(var(--nawet-borders)*1px)] outline-none",
             className
           )}
           render={

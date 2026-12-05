@@ -4,7 +4,7 @@ import path from "node:path";
 import { glob } from "tinyglobby";
 
 import { requiresUiSdkLayer } from "./implementations.ts";
-import type { FrameworkSelection } from "./types.ts";
+import type { InstallationSelection } from "./types.ts";
 
 const commonCssEntries = [
   "src/styles/global.css",
@@ -96,16 +96,17 @@ const ensureUiSdkLayer = (content: string): string => {
 
 export interface StylesTarget {
   packageName: string;
-  selection: FrameworkSelection;
+  selection: InstallationSelection;
 }
 
 export const addStylesImport = (
   content: string,
   { packageName, selection }: StylesTarget
 ): string => {
-  const withLayer = requiresUiSdkLayer(selection.implementation)
-    ? ensureUiSdkLayer(content)
-    : content;
+  const withLayer =
+    selection.mode !== "styles" && requiresUiSdkLayer(selection.implementation)
+      ? ensureUiSdkLayer(content)
+      : content;
   const line = `@import "${packageName}/styles.css";`;
 
   if (hasStylesImport(withLayer, packageName)) {
